@@ -38,7 +38,7 @@ export function GameSquare({ position, color, onClick, isClearing = false }: Gam
     meshRef.current.rotation.x = Math.sin(state.clock.elapsedTime * 1.5) * 0.05;
   });
 
-  const handleClick = (event: THREE.Event) => {
+  const handleClick = (event: any) => {
     event.stopPropagation();
     if (!isClearing) {
       onClick();

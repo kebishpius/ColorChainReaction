@@ -1,14 +1,17 @@
+import { useState } from "react";
 import { useChainReaction } from "../../lib/stores/useChainReaction";
 import { useGame } from "../../lib/stores/useGame";
 import { useAudio } from "../../lib/stores/useAudio";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
-import { Volume2, VolumeX, Play, RotateCcw } from "lucide-react";
+import { Volume2, VolumeX, Play, RotateCcw, Users } from "lucide-react";
+import { Leaderboard } from "./Leaderboard";
 
 export function GameUI() {
   const { score, level } = useChainReaction();
   const { phase, start, restart } = useGame();
   const { isMuted, toggleMute } = useAudio();
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
 
   const handleStartGame = () => {
     if (phase === "ready") {
@@ -58,6 +61,15 @@ export function GameUI() {
           >
             <RotateCcw size={16} />
           </Button>
+          
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowLeaderboard(true)}
+            className="bg-black/80 text-white border-gray-600 hover:bg-gray-800"
+          >
+            <Users size={16} />
+          </Button>
         </div>
       </div>
 
@@ -91,6 +103,12 @@ export function GameUI() {
           </Card>
         </div>
       )}
+
+      {/* Leaderboard Modal */}
+      <Leaderboard
+        isOpen={showLeaderboard}
+        onClose={() => setShowLeaderboard(false)}
+      />
     </div>
   );
 }

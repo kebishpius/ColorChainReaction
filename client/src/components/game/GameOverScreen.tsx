@@ -1,16 +1,49 @@
+import { useState } from "react";
 import { useChainReaction } from "../../lib/stores/useChainReaction";
 import { useGame } from "../../lib/stores/useGame";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
-import { RotateCcw, Trophy } from "lucide-react";
+import { RotateCcw, Trophy, Users } from "lucide-react";
+import { PlayerNameInput } from "./PlayerNameInput";
+import { Leaderboard } from "./Leaderboard";
 
 export function GameOverScreen() {
   const { score, level } = useChainReaction();
   const { restart } = useGame();
+  const [showNameInput, setShowNameInput] = useState(true);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [scoreSaved, setScoreSaved] = useState(false);
 
   const handleRestart = () => {
     restart();
     window.location.reload(); // Simple restart for now
+  };
+
+  const handleSaveScore = async (playerName: string) => {
+    try {
+      await fetch("/api/scores", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          playerName,
+          score,
+          level,
+        }),
+      });
+      setScoreSaved(true);
+      setShowNameInput(false);
+      setShowLeaderboard(true);
+    } catch (error) {
+      console.error("Failed to save score:", error);
+      setShowNameInput(false);
+    }
+  };
+
+  const handleSkipSave = () => {
+    setShowNameInput(false);
+    setScoreSaved(false);
   };
 
   const getScoreRating = (score: number) => {
@@ -52,18 +85,45 @@ export function GameOverScreen() {
           </div>
         </div>
 
-        <Button
-          onClick={handleRestart}
-          className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 text-lg w-full"
-        >
-          <RotateCcw className="mr-2" size={20} />
-          Play Again
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            onClick={handleRestart}
+            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 text-lg"
+          >
+            <RotateCcw className="mr-2" size={20} />
+            Play Again
+          </Button>
+          
+          <Button
+            onClick={() => setShowLeaderboard(true)}
+            variant="outline"
+            className="bg-transparent border-gray-600 text-white hover:bg-gray-800 px-4"
+          >
+            <Users size={20} />
+          </Button>
+        </div>
 
         <div className="mt-4 text-xs text-gray-500">
-          Tip: Look for larger chain reactions to score more points!
+          {scoreSaved ? (
+            "Score saved! Check the leaderboard to see your ranking."
+          ) : (
+            "Tip: Look for larger chain reactions to score more points!"
+          )}
         </div>
       </Card>
+
+      {/* Player Name Input Modal */}
+      <PlayerNameInput
+        isOpen={showNameInput}
+        onSubmit={handleSaveScore}
+        onClose={handleSkipSave}
+      />
+
+      {/* Leaderboard Modal */}
+      <Leaderboard
+        isOpen={showLeaderboard}
+        onClose={() => setShowLeaderboard(false)}
+      />
     </div>
   );
 }

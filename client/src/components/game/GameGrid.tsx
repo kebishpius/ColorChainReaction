@@ -17,7 +17,7 @@ const GRID_SIZE = 6;
 const SQUARE_SIZE = 1;
 const SQUARE_GAP = 0.1;
 const RISE_SPEED = 0.3; // squares per second
-const INITIAL_DELAY = 3000; // 3 seconds before first new row
+const INITIAL_DELAY = 5000; // 5 seconds before first new row
 
 export function GameGrid() {
   const meshRef = useRef<THREE.Group>(null);
@@ -44,8 +44,10 @@ export function GameGrid() {
     if (phase === "ready") {
       start();
       setGameStarted(true);
-      setLastRiseTime(Date.now());
-      console.log("Game started!");
+      const now = Date.now();
+      setLastRiseTime(now);
+      setNextRiseTime(INITIAL_DELAY);
+      console.log(`Game started! First new row will appear in ${INITIAL_DELAY}ms`);
     }
   }, [phase, start]);
 
@@ -105,11 +107,17 @@ export function GameGrid() {
     const currentTime = Date.now();
     const elapsedSinceStart = currentTime - lastRiseTime;
 
+    // Debug logging every few seconds
+    if (Math.floor(elapsedSinceStart / 1000) !== Math.floor((elapsedSinceStart - 16) / 1000)) {
+      console.log(`Time check: ${Math.floor(elapsedSinceStart)}ms elapsed, need ${nextRiseTime}ms`);
+    }
+
     if (elapsedSinceStart >= nextRiseTime) {
-      console.log("Adding new row from bottom");
+      console.log(`Adding new row from bottom! Elapsed: ${elapsedSinceStart}ms, Required: ${nextRiseTime}ms`);
       
       setGrid(prevGrid => {
         const newGrid = addNewRow(prevGrid, GRID_SIZE);
+        console.log("New grid after adding row:", newGrid.map(row => row.map(sq => sq ? sq.color[0] : '.')).join('\n'));
         
         // Check if game is over (top row has squares)
         const topRowHasSquares = newGrid[0].some(square => square !== null);
@@ -124,9 +132,11 @@ export function GameGrid() {
 
       setLastRiseTime(currentTime);
       // Increase difficulty by reducing time between new rows
-      const newInterval = Math.max(2000, 4000 - (level * 200));
+      const newLevel = Math.floor(score / 500) + 1;
+      const newInterval = Math.max(3000, 6000 - (newLevel * 300));
       setNextRiseTime(newInterval);
-      setLevel(Math.floor(score / 500) + 1);
+      setLevel(newLevel);
+      console.log(`Next row in ${newInterval}ms, Level: ${newLevel}, Score: ${score}`);
     }
   });
 
@@ -150,11 +160,30 @@ export function GameGrid() {
         <meshStandardMaterial color="#2a2a3a" />
       </mesh>
 
-      {/* Grid background */}
+      {/* Grid background with visible lines */}
       <mesh position={[0, 0, -0.5]}>
         <planeGeometry args={[8, 8]} />
         <meshStandardMaterial color="#16213e" transparent opacity={0.3} />
       </mesh>
+      
+      {/* Grid lines */}
+      {Array.from({ length: GRID_SIZE + 1 }, (_, i) => {
+        const offset = (i * (SQUARE_SIZE + SQUARE_GAP)) - (GRID_SIZE * (SQUARE_SIZE + SQUARE_GAP)) / 2;
+        return (
+          <group key={`grid-lines-${i}`}>
+            {/* Vertical lines */}
+            <mesh position={[offset, 0, -0.4]}>
+              <planeGeometry args={[0.02, 8]} />
+              <meshStandardMaterial color="#333366" transparent opacity={0.5} />
+            </mesh>
+            {/* Horizontal lines */}
+            <mesh position={[0, offset, -0.4]}>
+              <planeGeometry args={[8, 0.02]} />
+              <meshStandardMaterial color="#333366" transparent opacity={0.5} />
+            </mesh>
+          </group>
+        );
+      })}
 
       {/* Render grid squares */}
       {grid.map((row, rowIndex) =>
