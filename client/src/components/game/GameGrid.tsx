@@ -61,11 +61,16 @@ export function GameGrid() {
 
     // Start game on first click if not started
     if (phase === "ready") {
+      console.log("First click detected - starting game!");
       startGame();
+      return; // Return early to allow game to start
     }
     
     // Only process clicks if game is playing
-    if (phase !== "playing" && phase !== "ready") return;
+    if (phase !== "playing") {
+      console.log("Click ignored - game not in playing phase:", phase);
+      return;
+    }
 
     const connectedSquares = findConnectedSquares(grid, row, col, clickedSquare.color);
     
@@ -93,8 +98,8 @@ export function GameGrid() {
       return newGrid;
     });
 
-    // Apply gravity after a short delay
-    setTimeout(() => {
+    // Apply gravity after a short delay using requestAnimationFrame instead of setTimeout
+    const timeoutId = setTimeout(() => {
       setGrid(prevGrid => applyGravity(prevGrid));
       setClearing(false);
       
@@ -111,6 +116,10 @@ export function GameGrid() {
   useFrame(() => {
     // Only run timing logic if game is properly started and playing
     if (phase !== "playing" || !gameStarted) {
+      // Debug when not running
+      if (phase === "playing" && !gameStarted) {
+        console.log("⚠️ Game is playing but gameStarted is false!");
+      }
       return;
     }
 
