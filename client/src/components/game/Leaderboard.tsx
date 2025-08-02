@@ -53,8 +53,14 @@ export function Leaderboard({ isOpen, onClose }: LeaderboardProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm z-30">
-      <Card className="bg-black/95 text-white border-gray-600 p-6 w-full max-w-md max-h-[80vh] overflow-y-auto">
+    <div 
+      className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm z-30"
+      onClick={onClose}
+    >
+      <Card 
+        className="bg-black/95 text-white border-gray-600 p-6 w-full max-w-md max-h-[80vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold text-yellow-400 flex items-center gap-2">
             <Trophy size={24} />

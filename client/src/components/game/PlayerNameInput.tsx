@@ -43,8 +43,14 @@ export function PlayerNameInput({ isOpen, onSubmit, onClose }: PlayerNameInputPr
   if (!isOpen) return null;
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm z-30">
-      <Card className="bg-black/95 text-white border-gray-600 p-6 w-full max-w-sm">
+    <div 
+      className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm z-30"
+      onClick={onClose}
+    >
+      <Card 
+        className="bg-black/95 text-white border-gray-600 p-6 w-full max-w-sm"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="text-center mb-6">
           <User className="mx-auto text-yellow-400 mb-4" size={48} />
           <h2 className="text-2xl font-bold text-yellow-400 mb-2">Game Over!</h2>

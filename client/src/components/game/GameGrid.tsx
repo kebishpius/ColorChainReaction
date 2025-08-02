@@ -47,7 +47,8 @@ export function GameGrid() {
       const now = Date.now();
       setLastRiseTime(now);
       setNextRiseTime(INITIAL_DELAY);
-      console.log(`Game started! First new row will appear in ${INITIAL_DELAY}ms`);
+      console.log(`🎮 Game started! First new row will appear in ${INITIAL_DELAY / 1000}s`);
+      console.log("Game state - gameStarted:", true, "phase will become:", "playing");
     }
   }, [phase, start]);
 
@@ -102,22 +103,30 @@ export function GameGrid() {
 
   // Game loop for rising rows
   useFrame(() => {
-    if (!gameStarted || phase !== "playing") return;
+    if (!gameStarted) {
+      console.log("Game not started yet, gameStarted:", gameStarted, "phase:", phase);
+      return;
+    }
+    
+    if (phase !== "playing") {
+      console.log("Game not in playing phase:", phase);
+      return;
+    }
 
     const currentTime = Date.now();
     const elapsedSinceStart = currentTime - lastRiseTime;
 
     // Debug logging every few seconds
     if (Math.floor(elapsedSinceStart / 1000) !== Math.floor((elapsedSinceStart - 16) / 1000)) {
-      console.log(`Time check: ${Math.floor(elapsedSinceStart)}ms elapsed, need ${nextRiseTime}ms`);
+      console.log(`Time check: ${Math.floor(elapsedSinceStart / 1000)}s elapsed, need ${Math.floor(nextRiseTime / 1000)}s`);
     }
 
     if (elapsedSinceStart >= nextRiseTime) {
-      console.log(`Adding new row from bottom! Elapsed: ${elapsedSinceStart}ms, Required: ${nextRiseTime}ms`);
+      console.log(`🚀 Adding new row from bottom! Elapsed: ${Math.floor(elapsedSinceStart / 1000)}s, Required: ${Math.floor(nextRiseTime / 1000)}s`);
       
       setGrid(prevGrid => {
         const newGrid = addNewRow(prevGrid, GRID_SIZE);
-        console.log("New grid after adding row:", newGrid.map(row => row.map(sq => sq ? sq.color[0] : '.')).join('\n'));
+        console.log("Grid after adding row - Bottom row colors:", newGrid[GRID_SIZE - 1].map(sq => sq?.color || 'empty'));
         
         // Check if game is over (top row has squares)
         const topRowHasSquares = newGrid[0].some(square => square !== null);
@@ -136,7 +145,7 @@ export function GameGrid() {
       const newInterval = Math.max(3000, 6000 - (newLevel * 300));
       setNextRiseTime(newInterval);
       setLevel(newLevel);
-      console.log(`Next row in ${newInterval}ms, Level: ${newLevel}, Score: ${score}`);
+      console.log(`⏰ Next row in ${Math.floor(newInterval / 1000)}s, Level: ${newLevel}, Score: ${score}`);
     }
   });
 
