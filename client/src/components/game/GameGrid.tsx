@@ -1,0 +1,189 @@
+import { useFrame } from "@react-three/fiber";
+import { useRef, useState, useEffect, useCallback } from "react";
+import * as THREE from "three";
+import { GameSquare } from "./GameSquare";
+import { useChainReaction } from "../../lib/stores/useChainReaction";
+import { useGame } from "../../lib/stores/useGame";
+import { useAudio } from "../../lib/stores/useAudio";
+import { 
+  createInitialGrid, 
+  findConnectedSquares, 
+  applyGravity, 
+  addNewRow,
+  getRandomColor 
+} from "../../lib/gameLogic";
+
+const GRID_SIZE = 6;
+const SQUARE_SIZE = 1;
+const SQUARE_GAP = 0.1;
+const RISE_SPEED = 0.3; // squares per second
+const INITIAL_DELAY = 3000; // 3 seconds before first new row
+
+export function GameGrid() {
+  const meshRef = useRef<THREE.Group>(null);
+  const [grid, setGrid] = useState(() => createInitialGrid(GRID_SIZE));
+  const [gameStarted, setGameStarted] = useState(false);
+  const [lastRiseTime, setLastRiseTime] = useState(0);
+  const [nextRiseTime, setNextRiseTime] = useState(INITIAL_DELAY);
+  
+  const { 
+    isClearing, 
+    setClearing, 
+    score, 
+    setScore, 
+    addScore,
+    level,
+    setLevel 
+  } = useChainReaction();
+  
+  const { phase, start, end } = useGame();
+  const { playHit, playSuccess } = useAudio();
+
+  // Start game on first interaction
+  const startGame = useCallback(() => {
+    if (phase === "ready") {
+      start();
+      setGameStarted(true);
+      setLastRiseTime(Date.now());
+      console.log("Game started!");
+    }
+  }, [phase, start]);
+
+  // Handle square click
+  const handleSquareClick = useCallback((row: number, col: number) => {
+    if (isClearing || phase !== "playing") return;
+    
+    const clickedSquare = grid[row]?.[col];
+    if (!clickedSquare) return;
+
+    startGame();
+
+    const connectedSquares = findConnectedSquares(grid, row, col, clickedSquare.color);
+    
+    if (connectedSquares.length <= 1) {
+      // No chain reaction possible
+      playHit();
+      return;
+    }
+
+    console.log(`Chain reaction! Clearing ${connectedSquares.length} squares`);
+    
+    setClearing(true);
+    playSuccess();
+
+    // Calculate score based on chain size
+    const chainScore = connectedSquares.length * 10 * (connectedSquares.length > 4 ? 2 : 1);
+    addScore(chainScore);
+
+    // Clear connected squares
+    setGrid(prevGrid => {
+      const newGrid = prevGrid.map(row => [...row]);
+      connectedSquares.forEach(([r, c]) => {
+        newGrid[r][c] = null;
+      });
+      return newGrid;
+    });
+
+    // Apply gravity after a short delay
+    setTimeout(() => {
+      setGrid(prevGrid => applyGravity(prevGrid));
+      setClearing(false);
+      
+      // Check for power-ups (large combos)
+      if (connectedSquares.length >= 8) {
+        console.log("Power-up triggered! Row clear!");
+        // TODO: Implement power-up effects
+      }
+    }, 300);
+
+  }, [grid, isClearing, phase, startGame, playHit, playSuccess, setClearing, addScore]);
+
+  // Game loop for rising rows
+  useFrame(() => {
+    if (!gameStarted || phase !== "playing") return;
+
+    const currentTime = Date.now();
+    const elapsedSinceStart = currentTime - lastRiseTime;
+
+    if (elapsedSinceStart >= nextRiseTime) {
+      console.log("Adding new row from bottom");
+      
+      setGrid(prevGrid => {
+        const newGrid = addNewRow(prevGrid, GRID_SIZE);
+        
+        // Check if game is over (top row has squares)
+        const topRowHasSquares = newGrid[0].some(square => square !== null);
+        if (topRowHasSquares) {
+          console.log("Game Over! Squares reached the top");
+          end();
+          return newGrid;
+        }
+        
+        return newGrid;
+      });
+
+      setLastRiseTime(currentTime);
+      // Increase difficulty by reducing time between new rows
+      const newInterval = Math.max(2000, 4000 - (level * 200));
+      setNextRiseTime(newInterval);
+      setLevel(Math.floor(score / 500) + 1);
+    }
+  });
+
+  // Position calculation for squares
+  const getSquarePosition = useCallback((row: number, col: number): [number, number, number] => {
+    const totalWidth = GRID_SIZE * SQUARE_SIZE + (GRID_SIZE - 1) * SQUARE_GAP;
+    const totalHeight = GRID_SIZE * SQUARE_SIZE + (GRID_SIZE - 1) * SQUARE_GAP;
+    
+    const x = (col * (SQUARE_SIZE + SQUARE_GAP)) - totalWidth / 2 + SQUARE_SIZE / 2;
+    const y = (row * (SQUARE_SIZE + SQUARE_GAP)) - totalHeight / 2 + SQUARE_SIZE / 2;
+    const z = 0;
+    
+    return [x, y, z];
+  }, []);
+
+  return (
+    <group ref={meshRef} rotation={[0, 0, 0]}>
+      {/* Ground plane */}
+      <mesh position={[0, -4, -1]} receiveShadow>
+        <planeGeometry args={[20, 20]} />
+        <meshStandardMaterial color="#2a2a3a" />
+      </mesh>
+
+      {/* Grid background */}
+      <mesh position={[0, 0, -0.5]}>
+        <planeGeometry args={[8, 8]} />
+        <meshStandardMaterial color="#16213e" transparent opacity={0.3} />
+      </mesh>
+
+      {/* Render grid squares */}
+      {grid.map((row, rowIndex) =>
+        row.map((square, colIndex) => {
+          if (!square) return null;
+          
+          const position = getSquarePosition(rowIndex, colIndex);
+          
+          return (
+            <GameSquare
+              key={`${rowIndex}-${colIndex}`}
+              position={position}
+              color={square.color}
+              onClick={() => handleSquareClick(rowIndex, colIndex)}
+              isClearing={isClearing}
+            />
+          );
+        })
+      )}
+
+      {/* Start game prompt */}
+      {phase === "ready" && (
+        <group position={[0, 0, 2]}>
+          <mesh>
+            <planeGeometry args={[6, 2]} />
+            <meshStandardMaterial color="#000" transparent opacity={0.8} />
+          </mesh>
+        </group>
+      )}
+    </group>
+  );
+}
