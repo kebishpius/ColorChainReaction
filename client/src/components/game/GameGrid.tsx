@@ -41,25 +41,31 @@ export function GameGrid() {
 
   // Start game on first interaction
   const startGame = useCallback(() => {
-    if (phase === "ready") {
+    if (phase === "ready" && !gameStarted) {
+      console.log(`🎮 Starting game! First new row will appear in ${INITIAL_DELAY / 1000}s`);
       start();
       setGameStarted(true);
       const now = Date.now();
       setLastRiseTime(now);
       setNextRiseTime(INITIAL_DELAY);
-      console.log(`🎮 Game started! First new row will appear in ${INITIAL_DELAY / 1000}s`);
-      console.log("Game state - gameStarted:", true, "phase will become:", "playing");
+      console.log("Game state initialized - gameStarted: true, timing started");
     }
-  }, [phase, start]);
+  }, [phase, start, gameStarted]);
 
   // Handle square click
   const handleSquareClick = useCallback((row: number, col: number) => {
-    if (isClearing || phase !== "playing") return;
+    if (isClearing) return;
     
     const clickedSquare = grid[row]?.[col];
     if (!clickedSquare) return;
 
-    startGame();
+    // Start game on first click if not started
+    if (phase === "ready") {
+      startGame();
+    }
+    
+    // Only process clicks if game is playing
+    if (phase !== "playing" && phase !== "ready") return;
 
     const connectedSquares = findConnectedSquares(grid, row, col, clickedSquare.color);
     
@@ -103,13 +109,8 @@ export function GameGrid() {
 
   // Game loop for rising rows
   useFrame(() => {
-    if (!gameStarted) {
-      console.log("Game not started yet, gameStarted:", gameStarted, "phase:", phase);
-      return;
-    }
-    
-    if (phase !== "playing") {
-      console.log("Game not in playing phase:", phase);
+    // Only run timing logic if game is properly started and playing
+    if (phase !== "playing" || !gameStarted) {
       return;
     }
 
