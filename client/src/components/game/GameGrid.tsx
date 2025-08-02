@@ -39,18 +39,29 @@ export function GameGrid() {
   const { phase, start, end } = useGame();
   const { playHit, playSuccess } = useAudio();
 
-  // Start game on first interaction
-  const startGame = useCallback(() => {
-    if (phase === "ready" && !gameStarted) {
-      console.log(`🎮 Starting game! First new row will appear in ${INITIAL_DELAY / 1000}s`);
-      start();
+  // Initialize game timing when phase changes to playing
+  useEffect(() => {
+    if (phase === "playing" && !gameStarted) {
+      console.log(`🎮 Game phase changed to playing - initializing timing! First new row in ${INITIAL_DELAY / 1000}s`);
       setGameStarted(true);
       const now = Date.now();
       setLastRiseTime(now);
       setNextRiseTime(INITIAL_DELAY);
-      console.log("Game state initialized - gameStarted: true, timing started");
+    } else if (phase === "ready" && gameStarted) {
+      // Reset when going back to ready
+      setGameStarted(false);
+      setLastRiseTime(0);
+      setNextRiseTime(INITIAL_DELAY);
     }
-  }, [phase, start, gameStarted]);
+  }, [phase, gameStarted]);
+
+  // Start game on first interaction (legacy - now handled by useEffect above)
+  const startGame = useCallback(() => {
+    if (phase === "ready") {
+      console.log("Starting game via UI button");
+      start();
+    }
+  }, [phase, start]);
 
   // Handle square click
   const handleSquareClick = useCallback((row: number, col: number) => {
